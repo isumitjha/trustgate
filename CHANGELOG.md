@@ -9,6 +9,7 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 - `--markdown` prints the result as Markdown tables for a CI job summary, with names and versions from the lockfile shown as code.
 - README: a GitHub Actions workflow that checks the lockfiles of each pull request against its base branch.
 - `--allow FILE` lists packages whose provenance downgrades are expected: they are shown as `allowed` and do not count for `--fail-on downgrade`. With `--git` the file is read at the revision, so a change cannot allow its own downgrade.
+- `poetry.lock` support (lock-version 2, written by Poetry 1.5 and later), including in the lockfiles `--git` looks for.
 
 ## [0.1.0]
 
