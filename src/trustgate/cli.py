@@ -37,6 +37,7 @@ class Finding:
     version: str
     after: Provenance | RegistryError
     added: tuple[str, ...] = ()  # files added to a version already locked: `after` is theirs
+    allowed: bool = False  # listed with --allow: a downgrade is expected
 
     def failure(self, unanswered: bool) -> str | None:
         for version, result in [*self.before.items(), (self.version, self.after)]:
@@ -84,10 +85,12 @@ class Finding:
             return "error"
         if self.problem or not isinstance(self.after, Provenance):
             return "not checked"
-        if self.after.rank < self.best.rank:
+        if self.after.rank < self.best.rank and not self.allowed:
             return "downgrade"
-        if self.publisher_changed:
+        if self.publisher_changed:  # before "allowed": the list covers downgrades only
             return "publisher"
+        if self.after.rank < self.best.rank:
+            return "allowed"
         return "gained" if self.after.rank > self.best.rank else "same"
 
 
@@ -223,6 +226,33 @@ def load(args: argparse.Namespace) -> list[Pair]:
     return pairs
 
 
+def read_allowed(args: argparse.Namespace) -> frozenset[str]:
+    """The package names listed in the --allow file. With --git it is read at REF, so a change
+    cannot allow its own downgrade."""
+    if args.allow is None:
+        return frozenset()
+    path = Path(args.allow)
+    text = read(path) if args.git is None else at_revision(args.git, path)
+    if text is None:
+        print(f"trustgate: {path} is not in {args.git}, so nothing is allowed", file=sys.stderr)
+        return frozenset()
+    names = set()
+    for number, line in enumerate(text.splitlines(), 1):
+        name = line.partition("#")[0].strip()
+        if not name:
+            continue
+        if not (registry.NPM_NAME.fullmatch(name) or registry.PYTHON_NAME.fullmatch(name)):
+            raise LockfileError(f"{path}:{number}: not a package name")
+        names.add(name)
+    return frozenset(names)
+
+
+def is_allowed(name: str, ecosystem: str, allowed: frozenset[str]) -> bool:
+    if ecosystem == "pypi":
+        return registry.normalize(name) in map(registry.normalize, allowed)
+    return name in allowed
+
+
 # (name, {earlier version: its files}, version, its files, files added to it)
 Comparison = tuple[str, dict[str, tuple[str, ...]], str, tuple[str, ...], tuple[str, ...]]
 
@@ -242,7 +272,9 @@ def comparisons(pair: Pair) -> list[Comparison]:
     return found
 
 
-def check(pairs: list[Pair], fetch: Fetch, args: argparse.Namespace) -> list[list[Finding]]:
+def check(
+    pairs: list[Pair], fetch: Fetch, args: argparse.Namespace, allowed: frozenset[str]
+) -> list[list[Finding]]:
     """Look up every version involved, a few at a time, and pair the results up. A lookup is
     keyed by its files too: two lockfiles can lock the same version with different files."""
     found = [comparisons(pair) for pair in pairs]
@@ -274,6 +306,7 @@ def check(pairs: list[Pair], fetch: Fetch, args: argparse.Namespace) -> list[lis
                 version,
                 results[pair.new.ecosystem, name, version, files_now],
                 added,
+                allowed=is_allowed(name, pair.new.ecosystem, allowed),
             )
             for name, before, version, files_now, added in rows
         ]
@@ -315,6 +348,8 @@ def text_report(pairs: list[Pair], results: list[list[Finding]]) -> list[str]:
 def summary(report: dict, total: int) -> str:
     found = f"{count(report['downgrades'], 'provenance downgrade')}, "
     found += count(report["publisher_changes"], "publisher change")
+    if report["allowed_downgrades"]:
+        found += f", {count(report['allowed_downgrades'], 'allowed downgrade')}"
     line = f"Checked {report['checked']} of {count(total, 'changed package')}: {found}."
     if not total:
         line = "No registry package changed version."
@@ -399,6 +434,7 @@ def json_report(pairs: list[Pair], results: list[list[Finding]]) -> dict:
             for pair, findings in zip(pairs, results, strict=True)
         ],
         "downgrades": statuses.count("downgrade"),
+        "allowed_downgrades": statuses.count("allowed"),
         "publisher_changes": sum(f.publisher_changed for fs in results for f in fs),
         "checked": len(statuses) - statuses.count("error") - statuses.count("not checked"),
         # A lockfile that is new since --git REF has nothing to compare: it counts as not checked.
@@ -444,6 +480,12 @@ def main(argv: list[str] | None = None, fetch: Fetch | None = None) -> int:
         "not be checked is found; repeatable",
     )
     diff.add_argument(
+        "--allow",
+        metavar="FILE",
+        help="a file of package names whose provenance downgrades are expected, one per line; "
+        "with --git it is read at REF",
+    )
+    diff.add_argument(
         "--npm-registry",
         type=registry_url,
         default=registry.NPM,
@@ -472,11 +514,12 @@ def main(argv: list[str] | None = None, fetch: Fetch | None = None) -> int:
     if args.git is None and len(args.lockfiles) != 2:
         diff.error("give OLD and NEW lockfiles, or --git REF")
     try:
-        pairs = load(args)
+        pairs, allowed = load(args), read_allowed(args)
     except (OSError, LockfileError, GitError) as exc:
         print(f"trustgate: {printable(str(exc))}", file=sys.stderr)
         return 2
-    results = check(pairs, fetch or partial(registry.http_fetch, timeout=args.timeout), args)
+    fetch = fetch or partial(registry.http_fetch, timeout=args.timeout)
+    results = check(pairs, fetch, args, allowed)
     report = json_report(pairs, results)
     total = sum(map(len, results))
     if args.json:

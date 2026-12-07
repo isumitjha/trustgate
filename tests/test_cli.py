@@ -198,6 +198,7 @@ def test_json_output(npm_pair, capsys):
             }
         ],
         "downgrades": 1,
+        "allowed_downgrades": 0,
         "publisher_changes": 0,
         "checked": 1,
         "not_checked": 0,
@@ -865,3 +866,103 @@ def test_markdown_shows_new_files_and_a_publisher_change_with_a_downgrade(tmp_pa
         "<br>was `GitHub example-org/demo-sdk release.yml`"
         "<br>now `GitHub fork/demo-sdk release.yml` |"
     )
+
+
+ALLOW = "# packages that publish some releases from a laptop\n\nexample-http-client  # see #12\n"
+
+
+def test_allowed_downgrade_is_listed_but_does_not_fail(npm_pair, tmp_path, capsys):
+    allow = tmp_path / "allow.txt"
+    allow.write_text(ALLOW)
+    fake = Registry()
+    fake.npm("example-http-client", "2.4.1")
+    fake.npm("tiny-glob-lite", "1.0.3")
+    args = ("diff", *npm_pair, "--allow", allow, "--fail-on", "downgrade")
+    assert run(*args, fetch=fake) == 1  # tiny-glob-lite is not listed
+    out = capsys.readouterr().out
+    assert "  allowed      example-http-client  2.4.1 -> 2.4.2  provenance yes -> no" in out
+    assert "  downgrade    tiny-glob-lite       1.0.3 -> 1.1.0  provenance yes -> no" in out
+    assert "1 provenance downgrade, 0 publisher changes, 1 allowed downgrade." in out
+    allow.write_text(ALLOW + "tiny-glob-lite\n")
+    assert run(*args, fetch=fake) == 0
+    capsys.readouterr()
+    assert run("diff", *npm_pair, "--allow", allow, "--json", fetch=fake) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert (report["downgrades"], report["allowed_downgrades"]) == (0, 2)
+    assert {p["status"] for p in report["lockfiles"][0]["packages"]} == {"allowed"}
+
+
+def test_allow_does_not_cover_publisher_changes(npm_pair, tmp_path):
+    allow = tmp_path / "allow.txt"
+    allow.write_text(ALLOW)
+    fake = Registry()
+    fake.npm("example-http-client", "2.4.1")
+    fake.npm("example-http-client", "2.4.2", npm_body(repository="https://github.com/x/y"))
+    assert run("diff", *npm_pair, "--allow", allow, "--fail-on", "publisher", fetch=fake) == 1
+
+
+def test_allow_matches_python_names_as_pep_503_does(tmp_path, capsys):
+    old = write_uv_lock(tmp_path / "old.lock", {"demo-sdk": ("0.9.0", ["demo_sdk-0.9.0.tar.gz"])})
+    new = write_uv_lock(tmp_path / "uv.lock", {"demo-sdk": ("1.0.0", ["demo_sdk-1.0.0.tar.gz"])})
+    allow = tmp_path / "allow.txt"
+    allow.write_text("Demo_SDK\n")
+    fake = Registry()
+    fake.pypi("demo-sdk", "0.9.0", "demo_sdk-0.9.0.tar.gz")
+    assert run("diff", old, new, "--allow", allow, "--fail-on", "downgrade", fetch=fake) == 0
+    assert "  allowed" in capsys.readouterr().out
+
+
+def test_allow_npm_names_are_exact(npm_pair, tmp_path):
+    allow = tmp_path / "allow.txt"
+    allow.write_text("Example-HTTP-Client\nexample.http.client\n")
+    fake = Registry()
+    fake.npm("example-http-client", "2.4.1")
+    assert run("diff", *npm_pair, "--allow", allow, "--fail-on", "downgrade", fetch=fake) == 1
+
+
+@pytest.mark.parametrize("line", ["../x", "a b", "@scope/a/b", "x%2Fy"])
+def test_allow_file_with_a_bad_name_exits_two(npm_pair, tmp_path, line, capsys):
+    allow = tmp_path / "allow.txt"
+    allow.write_text(f"ok-name\n{line}\n")
+    fake = Registry()
+    assert run("diff", *npm_pair, "--allow", allow, fetch=fake) == 2
+    assert f"{allow}:2: not a package name" in capsys.readouterr().err
+    assert fake.asked == []
+
+
+def test_allow_missing_file_exits_two(npm_pair, tmp_path, capsys):
+    assert run("diff", *npm_pair, "--allow", tmp_path / "missing.txt") == 2
+    assert "No such file" in capsys.readouterr().err
+
+
+def test_allow_is_read_at_the_git_revision(repo, capsys):
+    """A change cannot allow its own downgrade: the list in the working tree is not used."""
+    fake = Registry()
+    fake.npm("example-http-client", "2.4.1")
+    (repo / "allow.txt").write_text("example-http-client\n")
+    args = ("diff", "--git", "HEAD", "--allow", "allow.txt", "--fail-on", "downgrade")
+    assert run(*args, fetch=fake) == 1
+    assert "allow.txt is not in HEAD, so nothing is allowed" in capsys.readouterr().err
+    git(repo, "add", "allow.txt")
+    git(repo, "commit", "-q", "-m", "allow")
+    (repo / "allow.txt").write_text("# emptied in the working tree\n")
+    assert run(*args, fetch=fake) == 0
+    assert "  allowed" in capsys.readouterr().out
+
+
+def test_allow_never_hides_a_publisher_change(tmp_path, capsys):
+    """An allowed package whose attested file now comes from another repository."""
+    old = write_uv_lock(tmp_path / "old.lock", {"demo-sdk": ("0.9.0", ["demo_sdk-0.9.0.tar.gz"])})
+    files = ["demo_sdk-1.0.0.tar.gz", "demo_sdk-1.0.0-py3-none-any.whl"]
+    new = write_uv_lock(tmp_path / "uv.lock", {"demo-sdk": ("1.0.0", files)})
+    allow = tmp_path / "allow.txt"
+    allow.write_text("demo-sdk\n")
+    fake = Registry()
+    fake.pypi("demo-sdk", "0.9.0", "demo_sdk-0.9.0.tar.gz")
+    fake.pypi("demo-sdk", "1.0.0", files[0], pypi_body(repository="fork/demo-sdk"))
+    args = ("diff", old, new, "--allow", allow)
+    assert run(*args, "--fail-on", "publisher", fetch=fake) == 1
+    assert run(*args, "--fail-on", "downgrade", fetch=fake) == 0
+    out = capsys.readouterr().out
+    assert "  publisher    demo-sdk  0.9.0 -> 1.0.0  provenance yes -> partial (1/2 files)" in out
+    assert "now GitHub fork/demo-sdk release.yml" in out

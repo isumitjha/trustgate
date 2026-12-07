@@ -170,6 +170,11 @@ def npm_publisher(attestation: dict) -> str | None:
     return " ".join(parts) if all(isinstance(p, str) and p for p in parts) else None
 
 
+def normalize(name: str) -> str:
+    """A Python package name as PEP 503 compares them."""
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
 def pypi_url(base: str, name: str, version: str, filename: str) -> str:
     if len(name) > 200 or not PYTHON_NAME.fullmatch(name):
         raise RegistryError("not a valid Python package name")
@@ -177,10 +182,8 @@ def pypi_url(base: str, name: str, version: str, filename: str) -> str:
         raise RegistryError("not a valid Python package version")
     if len(filename) > 255 or not DIST_FILE.fullmatch(filename):
         raise RegistryError("not a valid distribution file name")
-    project = re.sub(r"[-_.]+", "-", name).lower()  # PEP 503
-    return (
-        f"{base}integrity/{project}/{quote(version, safe='')}/{quote(filename, safe='')}/provenance"
-    )
+    project, version, filename = normalize(name), quote(version, safe=""), quote(filename, safe="")
+    return f"{base}integrity/{project}/{version}/{filename}/provenance"
 
 
 def pypi_provenance(
