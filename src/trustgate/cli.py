@@ -312,6 +312,53 @@ def text_report(pairs: list[Pair], results: list[list[Finding]]) -> list[str]:
     return lines
 
 
+def summary(report: dict, total: int) -> str:
+    found = f"{count(report['downgrades'], 'provenance downgrade')}, "
+    found += count(report["publisher_changes"], "publisher change")
+    line = f"Checked {report['checked']} of {count(total, 'changed package')}: {found}."
+    if not total:
+        line = "No registry package changed version."
+    if unchecked := report["not_checked"] - report["new_lockfiles"]:
+        line += f" {count(unchecked, 'package')} not checked."
+    if report["new_lockfiles"]:
+        line += f" {count(report['new_lockfiles'], 'lockfile')} with nothing to compare."
+    return line
+
+
+def code(text: str) -> str:
+    """Lockfile or registry text as a Markdown code span, so it cannot add links, HTML or
+    table cells."""
+    return "`" + printable(text).replace("`", "'").replace("|", "\\|") + "`"
+
+
+def markdown_report(pairs: list[Pair], results: list[list[Finding]], report: dict) -> list[str]:
+    """The result as Markdown, for CI job summaries such as GitHub Actions' step summary."""
+    lines = ["## trustgate", "", summary(report, sum(map(len, results)))]
+    for pair, findings in zip(pairs, results, strict=True):
+        unchecked = lockfiles.unchecked(pair.old, pair.new)
+        lines += ["", f"### {code(pair.label)}", ""]
+        if pair.note:
+            lines += [code(pair.note), ""]
+        if not findings and not unchecked:
+            lines.append("No changed packages.")
+            continue
+        lines += ["| Status | Package | Version | Provenance |", "| --- | --- | --- | --- |"]
+        for f in findings:
+            change = f"{', '.join(map(code, f.before))} → {code(f.version)}"
+            if f.added:
+                change += f", {count(len(f.added), 'new file')}"
+            if f.problem or not isinstance(f.after, Provenance):
+                provenance = code(f.problem or "")
+            else:
+                provenance = f"{f.best.label} → {f.after.label}"
+            if f.publisher_changed:
+                before, after = (", ".join(map(code, sorted(p))) for p in f.publishers)
+                provenance += f"<br>was {before}<br>now {after}"
+            lines.append(f"| {f.status} | {code(f.name)} | {change} | {provenance} |")
+        lines += [f"| not checked | {code(name)} | | {code(why)} |" for name, why in unchecked]
+    return lines
+
+
 def version_record(version: str, result: Provenance | RegistryError) -> dict:
     if isinstance(result, NotChecked):
         return {"version": version, "provenance": None, "not_checked": str(result)}
@@ -381,7 +428,13 @@ def main(argv: list[str] | None = None, fetch: Fetch | None = None) -> int:
     )
     diff.add_argument("lockfiles", nargs="*", metavar="LOCKFILE")
     diff.add_argument("--git", type=git_ref, metavar="REF", help="compare with the lockfile at REF")
-    diff.add_argument("--json", action="store_true", help="print the result as JSON")
+    output = diff.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="print the result as JSON")
+    output.add_argument(
+        "--markdown",
+        action="store_true",
+        help="print the result as Markdown, for a CI job summary",
+    )
     diff.add_argument(
         "--fail-on",
         action="append",
@@ -428,18 +481,11 @@ def main(argv: list[str] | None = None, fetch: Fetch | None = None) -> int:
     total = sum(map(len, results))
     if args.json:
         print(json.dumps(report, indent=2))
+    elif args.markdown:
+        print("\n".join(markdown_report(pairs, results, report)))
     else:
         print("\n".join(text_report(pairs, results)))
-        found = f"{count(report['downgrades'], 'provenance downgrade')}, "
-        found += count(report["publisher_changes"], "publisher change")
-        summary = f"Checked {report['checked']} of {count(total, 'changed package')}: {found}."
-        if not total:
-            summary = "No registry package changed version."
-        if unchecked := report["not_checked"] - report["new_lockfiles"]:
-            summary += f" {count(unchecked, 'package')} not checked."
-        if report["new_lockfiles"]:
-            summary += f" {count(report['new_lockfiles'], 'lockfile')} with nothing to compare."
-        print(summary)
+        print(summary(report, total))
         if report["downgrades"] or report["publisher_changes"]:
             print(
                 "Missing or changed provenance is a reason to look closer, not proof of an attack."

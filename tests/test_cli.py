@@ -777,3 +777,91 @@ def test_lockfiles_with_the_same_version_and_different_files_are_looked_up_apart
         "web/uv.lock: 1 changed package\n  same         demo-sdk  1.0.0 -> 1.1.0  provenance yes -> yes"
         in out
     )
+
+
+def test_markdown_summary(npm_pair, capsys):
+    fake = Registry()
+    fake.npm("example-http-client", "2.4.1")
+    fake.answers[npm_url("tiny-glob-lite", "1.1.0")] = RegistryError("timed out")
+    assert run("diff", *npm_pair, "--markdown", fetch=fake) == 2
+    assert capsys.readouterr().out.splitlines() == [
+        "## trustgate",
+        "",
+        "Checked 1 of 2 changed packages: 1 provenance downgrade, 0 publisher changes.",
+        "",
+        f"### `{npm_pair[1]}`",
+        "",
+        "| Status | Package | Version | Provenance |",
+        "| --- | --- | --- | --- |",
+        "| downgrade | `example-http-client` | `2.4.1` → `2.4.2` | yes → no |",
+        "| error | `tiny-glob-lite` | `1.0.3` → `1.1.0` | `could not check 1.1.0: timed out` |",
+    ]
+
+
+def test_markdown_publisher_change_and_exit_codes(npm_pair, capsys):
+    fake = Registry()
+    fake.npm("example-http-client", "2.4.1")
+    fake.npm("example-http-client", "2.4.2", npm_body(workflow=".github/workflows/other.yml"))
+    assert run("diff", *npm_pair, "--markdown", "--fail-on", "publisher", fetch=fake) == 1
+    row = next(line for line in capsys.readouterr().out.splitlines() if "| publisher |" in line)
+    assert row.endswith(
+        f"| yes → yes<br>was `{PUBLISHER}`"
+        "<br>now `https://github.com/example-org/example-http-client .github/workflows/other.yml` |"
+    )
+
+
+def test_markdown_cannot_be_broken_by_names_from_a_lockfile(tmp_path, capsys):
+    name = "x|y`<img src=z>[a](https://evil.example)\x1b"
+    old = write_npm_lock(tmp_path / "old.json", {name: "1.0.0"})
+    new = write_npm_lock(tmp_path / "new.json", {name: "1.0.1"})
+    run("diff", old, new, "--markdown")
+    rows = [line for line in capsys.readouterr().out.splitlines() if line.startswith("| ")]
+    assert rows[-1].startswith("| error | `x\\|y'<img src=z>[a](https://evil.example)?` |")
+    assert all(line.count("|") - line.count("\\|") == 5 for line in rows)
+
+
+def test_markdown_note_and_no_changes(repo, capsys):
+    write_uv_lock(repo / "uv.lock", {"demo-sdk": ("0.9.0", ["demo_sdk-0.9.0.tar.gz"])})
+    write_npm_lock(repo / "package-lock.json", {"example-http-client": "2.4.1"})
+    assert run("diff", "--git", "HEAD", "--markdown") == 0
+    out = capsys.readouterr().out
+    assert "### `package-lock.json`\n\nNo changed packages." in out
+    assert "### `uv.lock`\n\n`uv.lock is not in HEAD, so there is nothing to compare`\n\n" in out
+
+
+def test_json_and_markdown_are_exclusive(npm_pair):
+    with pytest.raises(SystemExit) as exc:
+        run("diff", *npm_pair, "--json", "--markdown")
+    assert exc.value.code == 2
+
+
+def test_markdown_shows_why_a_mirror_package_was_not_checked(tmp_path, capsys):
+    corp = "https://npm.corp.example/"
+    old = write_npm_lock(tmp_path / "old.json", {"corp-lib": "1.0.0"}, registry=corp)
+    new = write_npm_lock(tmp_path / "new.json", {"corp-lib": "1.1.0"}, registry=corp)
+    assert run("diff", old, new, "--npm-registry", corp, "--markdown") == 0
+    out = capsys.readouterr().out
+    assert "Checked 0 of 1 changed package: 0 provenance downgrades, 0 publisher changes." in out
+    assert (
+        "| not checked | `corp-lib` | `1.0.0` → `1.1.0` | `could not check 1.0.0: "
+        "npm.corp.example answered 404, and may not serve provenance at all` |"
+    ) in out
+
+
+def test_markdown_shows_new_files_and_a_publisher_change_with_a_downgrade(tmp_path, capsys):
+    old = write_uv_lock(tmp_path / "old.lock", {"demo-sdk": ("1.0.0", ["demo_sdk-1.0.0.tar.gz"])})
+    wheel = "demo_sdk-1.0.0-py3-none-any.whl"
+    new = write_uv_lock(
+        tmp_path / "uv.lock",
+        {"demo-sdk": ("1.0.0", ["demo_sdk-1.0.0.tar.gz", wheel, "demo_sdk-1.0.0.zip"])},
+    )
+    fake = Registry()
+    fake.pypi("demo-sdk", "1.0.0", "demo_sdk-1.0.0.tar.gz")
+    fake.pypi("demo-sdk", "1.0.0", wheel, pypi_body(repository="fork/demo-sdk"))
+    assert run("diff", old, new, "--markdown", "--fail-on", "publisher", fetch=fake) == 1
+    row = next(line for line in capsys.readouterr().out.splitlines() if "`demo-sdk`" in line)
+    assert row == (
+        "| downgrade | `demo-sdk` | `1.0.0` → `1.0.0`, 2 new files | yes → partial (1/2 files)"
+        "<br>was `GitHub example-org/demo-sdk release.yml`"
+        "<br>now `GitHub fork/demo-sdk release.yml` |"
+    )
