@@ -1,0 +1,65 @@
+{
+  "attestation_bundles": [
+    {
+      "attestations": [
+        {
+          "envelope": {
+            "signature": "c2hvcnRlbmVk",
+            "statement": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJzdWJqZWN0IjpbeyJuYW1lIjoiZGVtb19zZGstMC45LjAtcHkzLW5vbmUtYW55LndobCIsImRpZ2VzdCI6eyJzaGEyNTYiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIn19XSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vZG9jcy5weXBpLm9yZy9hdHRlc3RhdGlvbnMvcHVibGlzaC92MSIsInByZWRpY2F0ZSI6bnVsbH0="
+          },
+          "verification_material": {
+            "certificate": "c2hvcnRlbmVk",
+            "transparency_entries": [
+              {
+                "canonicalizedBody": "c2hvcnRlbmVk",
+                "inclusionPromise": {
+                  "signedEntryTimestamp": "c2hvcnRlbmVk"
+                },
+                "inclusionProof": {
+                  "checkpoint": {
+                    "envelope": "c2hvcnRlbmVk"
+                  },
+                  "hashes": [
+                    "c2hvcnRlbmVk",
+                    "c2hvcnRlbmVk",
+                    "c2hvcnRlbmVk",
+                    "c2hvcnRlbmVk",
+                    "c2hvcnRlbmVk",
+                    "c2hvcnRlbmVk",
+                    "c2hvcnRlbmVk",
+                    "c2hvcnRlbmVk",
+                    "c2hvcnRlbmVk",
+                    "c2hvcnRlbmVk",
+                    "c2hvcnRlbmVk",
+                    "c2hvcnRlbmVk"
+                  ],
+                  "logIndex": "1",
+                  "rootHash": "c2hvcnRlbmVk",
+                  "treeSize": "1"
+                },
+                "integratedTime": "1",
+                "kindVersion": {
+                  "kind": "dsse",
+                  "version": "0.0.1"
+                },
+                "logId": {
+                  "keyId": "c2hvcnRlbmVk"
+                },
+                "logIndex": "1"
+              }
+            ]
+          },
+          "version": 1
+        }
+      ],
+      "publisher": {
+        "claims": null,
+        "environment": "",
+        "kind": "GitHub",
+        "repository": "example-org/demo-sdk",
+        "workflow": "release.yml"
+      }
+    }
+  ],
+  "version": 1
+}

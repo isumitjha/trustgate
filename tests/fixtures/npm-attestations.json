@@ -1,0 +1,135 @@
+{
+  "attestations": [
+    {
+      "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+      "bundle": {
+        "mediaType": "application/vnd.dev.sigstore.bundle+json;version=0.2",
+        "verificationMaterial": {
+          "publicKey": {
+            "hint": "c2hvcnRlbmVk"
+          },
+          "tlogEntries": [
+            {
+              "logIndex": "1",
+              "logId": {
+                "keyId": "c2hvcnRlbmVk"
+              },
+              "kindVersion": {
+                "kind": "intoto",
+                "version": "0.0.2"
+              },
+              "integratedTime": "1",
+              "inclusionPromise": {
+                "signedEntryTimestamp": "c2hvcnRlbmVk"
+              },
+              "inclusionProof": {
+                "logIndex": "1",
+                "rootHash": "c2hvcnRlbmVk",
+                "treeSize": "1",
+                "hashes": [
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk"
+                ],
+                "checkpoint": {
+                  "envelope": "c2hvcnRlbmVk"
+                }
+              },
+              "canonicalizedBody": "c2hvcnRlbmVk"
+            }
+          ],
+          "timestampVerificationData": {
+            "rfc3161Timestamps": []
+          }
+        },
+        "dsseEnvelope": {
+          "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjAuMSIsInN1YmplY3QiOlt7Im5hbWUiOiJwa2c6bnBtL2V4YW1wbGUtaHR0cC1jbGllbnRAMi40LjEiLCJkaWdlc3QiOnsic2hhNTEyIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAifX1dLCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9naXRodWIuY29tL25wbS9hdHRlc3RhdGlvbi90cmVlL21haW4vc3BlY3MvcHVibGlzaC92MC4xIiwicHJlZGljYXRlIjp7Im5hbWUiOiJleGFtcGxlLWh0dHAtY2xpZW50IiwidmVyc2lvbiI6IjIuNC4xIiwicmVnaXN0cnkiOiJodHRwczovL3JlZ2lzdHJ5Lm5wbWpzLm9yZyJ9fQ==",
+          "payloadType": "application/vnd.in-toto+json",
+          "signatures": [
+            {
+              "sig": "c2hvcnRlbmVk",
+              "keyid": "c2hvcnRlbmVk"
+            }
+          ]
+        }
+      },
+      "signedAccessSignatureUrl": ""
+    },
+    {
+      "predicateType": "https://slsa.dev/provenance/v1",
+      "bundle": {
+        "mediaType": "application/vnd.dev.sigstore.bundle+json;version=0.2",
+        "verificationMaterial": {
+          "x509CertificateChain": {
+            "certificates": [
+              {
+                "rawBytes": "c2hvcnRlbmVk"
+              }
+            ]
+          },
+          "tlogEntries": [
+            {
+              "logIndex": "1",
+              "logId": {
+                "keyId": "c2hvcnRlbmVk"
+              },
+              "kindVersion": {
+                "kind": "intoto",
+                "version": "0.0.2"
+              },
+              "integratedTime": "1",
+              "inclusionPromise": {
+                "signedEntryTimestamp": "c2hvcnRlbmVk"
+              },
+              "inclusionProof": {
+                "logIndex": "1",
+                "rootHash": "c2hvcnRlbmVk",
+                "treeSize": "1",
+                "hashes": [
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk",
+                  "c2hvcnRlbmVk"
+                ],
+                "checkpoint": {
+                  "envelope": "c2hvcnRlbmVk"
+                }
+              },
+              "canonicalizedBody": "c2hvcnRlbmVk"
+            }
+          ],
+          "timestampVerificationData": {
+            "rfc3161Timestamps": []
+          }
+        },
+        "dsseEnvelope": {
+          "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJzdWJqZWN0IjpbeyJuYW1lIjoicGtnOm5wbS9leGFtcGxlLWh0dHAtY2xpZW50QDIuNC4xIiwiZGlnZXN0Ijp7InNoYTUxMiI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIn19XSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vc2xzYS5kZXYvcHJvdmVuYW5jZS92MSIsInByZWRpY2F0ZSI6eyJidWlsZERlZmluaXRpb24iOnsiYnVpbGRUeXBlIjoiaHR0cHM6Ly9zbHNhLWZyYW1ld29yay5naXRodWIuaW8vZ2l0aHViLWFjdGlvbnMtYnVpbGR0eXBlcy93b3JrZmxvdy92MSIsImV4dGVybmFsUGFyYW1ldGVycyI6eyJ3b3JrZmxvdyI6eyJyZWYiOiJyZWZzL3RhZ3MvdjIuNC4xIiwicmVwb3NpdG9yeSI6Imh0dHBzOi8vZ2l0aHViLmNvbS9leGFtcGxlLW9yZy9leGFtcGxlLWh0dHAtY2xpZW50IiwicGF0aCI6Ii5naXRodWIvd29ya2Zsb3dzL3JlbGVhc2UueW1sIn19LCJpbnRlcm5hbFBhcmFtZXRlcnMiOnsiZ2l0aHViIjp7ImV2ZW50X25hbWUiOiJwdXNoIiwicmVwb3NpdG9yeV9pZCI6IjEiLCJyZXBvc2l0b3J5X293bmVyX2lkIjoiMiJ9fSwicmVzb2x2ZWREZXBlbmRlbmNpZXMiOlt7InVyaSI6ImdpdCtodHRwczovL2dpdGh1Yi5jb20vZXhhbXBsZS1vcmcvZXhhbXBsZS1odHRwLWNsaWVudEByZWZzL3RhZ3MvdjIuNC4xIiwiZGlnZXN0Ijp7ImdpdENvbW1pdCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAifX1dfSwicnVuRGV0YWlscyI6eyJidWlsZGVyIjp7ImlkIjoiaHR0cHM6Ly9naXRodWIuY29tL2FjdGlvbnMvcnVubmVyL2dpdGh1Yi1ob3N0ZWQifSwibWV0YWRhdGEiOnsiaW52b2NhdGlvbklkIjoiaHR0cHM6Ly9naXRodWIuY29tL2V4YW1wbGUtb3JnL2V4YW1wbGUtaHR0cC1jbGllbnQvYWN0aW9ucy9ydW5zLzEvYXR0ZW1wdHMvMSJ9fX19",
+          "payloadType": "application/vnd.in-toto+json",
+          "signatures": [
+            {
+              "sig": "c2hvcnRlbmVk",
+              "keyid": ""
+            }
+          ]
+        }
+      },
+      "signedAccessSignatureUrl": ""
+    }
+  ]
+}

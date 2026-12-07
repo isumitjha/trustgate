@@ -1,0 +1,104 @@
+{
+  "name": "demo-app",
+  "version": "1.0.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "demo-app",
+      "version": "1.0.0",
+      "workspaces": [
+        "packages/*"
+      ],
+      "dependencies": {
+        "@demo/parser": "^5.0.0",
+        "example-http-client": "^2.4.0",
+        "http-alias": "npm:example-http-client@^1.9.0",
+        "forked-util": "github:example-org/forked-util",
+        "local-tool": "file:vendor/local-tool-1.0.0.tgz",
+        "corp-lib": "^1.2.0",
+        "bundler-x": "^3.0.0",
+        "quiet-dep": "^4.0.0"
+      }
+    },
+    "node_modules/@demo/parser": {
+      "version": "5.0.0",
+      "resolved": "https://registry.npmjs.org/@demo/parser/-/parser-5.0.0.tgz",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "license": "MIT"
+    },
+    "node_modules/@demo/parser/node_modules/tiny-glob-lite": {
+      "version": "1.0.3",
+      "resolved": "https://registry.npmjs.org/tiny-glob-lite/-/tiny-glob-lite-1.0.3.tgz",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    "node_modules/@demo/shared": {
+      "resolved": "packages/shared",
+      "link": true
+    },
+    "node_modules/bundler-x": {
+      "version": "3.0.0",
+      "resolved": "https://registry.npmjs.org/bundler-x/-/bundler-x-3.0.0.tgz",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "bundleDependencies": [
+        "inner-dep"
+      ]
+    },
+    "node_modules/bundler-x/node_modules/inner-dep": {
+      "version": "0.1.0",
+      "inBundle": true
+    },
+    "node_modules/corp-lib": {
+      "version": "1.2.0",
+      "resolved": "https://npm.corp.example/corp-lib/-/corp-lib-1.2.0.tgz",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    "node_modules/example-http-client": {
+      "version": "2.4.1",
+      "resolved": "https://registry.npmjs.org/example-http-client/-/example-http-client-2.4.1.tgz",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    "node_modules/forked-util": {
+      "version": "0.3.0",
+      "resolved": "git+ssh://git@github.com/example-org/forked-util.git#0000000000000000000000000000000000000000",
+      "license": "MIT"
+    },
+    "node_modules/http-alias": {
+      "name": "example-http-client",
+      "version": "1.9.0",
+      "resolved": "https://registry.npmjs.org/example-http-client/-/example-http-client-1.9.0.tgz",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    "node_modules/local-tool": {
+      "version": "1.0.0",
+      "resolved": "file:vendor/local-tool-1.0.0.tgz",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    "node_modules/quiet-dep": {
+      "version": "4.0.0",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    "node_modules/tiny-glob-lite": {
+      "version": "2.0.0",
+      "resolved": "https://registry.npmjs.org/tiny-glob-lite/-/tiny-glob-lite-2.0.0.tgz",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "dev": true
+    },
+    "packages/shared": {
+      "name": "@demo/shared",
+      "version": "0.1.0",
+      "dependencies": {
+        "left-pad-ng": "^1.0.0"
+      }
+    },
+    "packages/shared/node_modules/left-pad-ng": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/left-pad-ng/-/left-pad-ng-1.0.0.tgz",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    "packages/xnode_modules/tool": {
+      "name": "tool",
+      "version": "0.1.0"
+    }
+  }
+}

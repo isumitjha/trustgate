@@ -1,0 +1,42 @@
+{
+  "name": "demo-app",
+  "version": "1.0.0",
+  "lockfileVersion": 2,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "demo-app",
+      "version": "1.0.0",
+      "dependencies": {
+        "example-http-client": "^2.4.0"
+      }
+    },
+    "node_modules/example-http-client": {
+      "version": "2.4.1",
+      "resolved": "https://registry.npmjs.org/example-http-client/-/example-http-client-2.4.1.tgz",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    "node_modules/example-http-client/node_modules/tiny-glob-lite": {
+      "version": "1.0.3",
+      "resolved": "https://registry.npmjs.org/tiny-glob-lite/-/tiny-glob-lite-1.0.3.tgz",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    }
+  },
+  "dependencies": {
+    "example-http-client": {
+      "version": "2.4.1",
+      "resolved": "https://registry.npmjs.org/example-http-client/-/example-http-client-2.4.1.tgz",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "requires": {
+        "tiny-glob-lite": "^1.0.0"
+      },
+      "dependencies": {
+        "tiny-glob-lite": {
+          "version": "1.0.3",
+          "resolved": "https://registry.npmjs.org/tiny-glob-lite/-/tiny-glob-lite-1.0.3.tgz",
+          "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      }
+    }
+  }
+}
