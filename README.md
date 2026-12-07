@@ -83,6 +83,7 @@ A version that could not be checked is never treated as having no provenance, or
 | `--git REF` | | Compare each lockfile with its content at REF |
 | `--fail-on KIND` | | Exit 1 when KIND is found: `downgrade`, `publisher` or `unchecked`; repeatable |
 | `--json` | | Print the result as JSON |
+| `--markdown` | | Print the result as Markdown, for a CI job summary |
 | `--npm-registry URL` | `https://registry.npmjs.org/` | npm registry to ask, for lockfiles resolved from a mirror |
 | `--pypi-url URL` | `https://pypi.org/` | PyPI-compatible server to ask; packages are checked when `uv.lock` names `URL/simple` as their index |
 | `--timeout SECONDS` | 15 | How long to wait for each answer |
@@ -140,6 +141,36 @@ A version that could not be checked is never treated as having no provenance, or
 - `new_files`: for a version that was locked before, the files added to it; `after` is their provenance.
 - `note` and `new_lockfiles`: a lockfile that did not exist at the `--git` revision, so there was nothing to compare, and how many.
 
+### In GitHub Actions
+
+On a pull request, `actions/checkout` checks out a merge commit whose first parent is the head of the base branch, so `--git HEAD^1` compares the lockfiles as they would be after the merge with the base branch. `--markdown` prints a table for the job summary page:
+
+```yaml
+name: Provenance
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  trustgate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # the merge commit and its parents
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      - name: Check provenance of changed packages
+        shell: bash # with pipefail, so trustgate's exit code is the step's
+        run: |
+          uvx --from git+https://github.com/isumitjha/trustgate@v0.2.0 \
+            trustgate diff --git HEAD^1 --markdown | tee -a "$GITHUB_STEP_SUMMARY"
+```
+
+The job only warns. Add `--fail-on downgrade` to the command to make it fail on a downgrade, and `--fail-on unchecked` to fail on packages that could not be checked. Names and versions from the lockfile appear as code in the table, so a hostile lockfile cannot add links or HTML to the summary page.
+
 ## How it works
 
 - **npm.** Each version's attestations are at `https://registry.npmjs.org/-/npm/v1/attestations/NAME@VERSION`, the URL the registry links from the version's `dist.attestations` field. The answer lists Sigstore bundles by `predicateType`. A version has provenance when one of them is a SLSA provenance statement (`https://slsa.dev/provenance/v1`, or `v0.2` from older builds). npm's own publish attestation, which comes with every version published with provenance, says nothing about how the package was built and is not counted. The publisher is the workflow's repository and file from the statement. npm's documentation does not describe this endpoint; this is how it answers, and for a version published without provenance it answers 404. See [Generating provenance statements](https://docs.npmjs.com/generating-provenance-statements) and [Viewing package provenance](https://docs.npmjs.com/viewing-package-provenance).
@@ -178,7 +209,6 @@ Tests make no network requests. The registry is a stand-in that answers with fix
 
 ## Roadmap
 
-- A GitHub Actions example, and Markdown output for job summaries
 - A list of packages to leave out, for those known to publish some releases without provenance
 - `poetry.lock` support
 

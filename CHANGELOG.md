@@ -4,6 +4,11 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- `--markdown` prints the result as Markdown tables for a CI job summary, with names and versions from the lockfile shown as code.
+- README: a GitHub Actions workflow that checks the lockfiles of each pull request against its base branch.
+
 ## [0.1.0]
 
 ### Added
