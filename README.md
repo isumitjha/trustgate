@@ -56,6 +56,7 @@ $ echo $?
 | Status | Meaning |
 | ------ | ------- |
 | `downgrade` | The new version has less provenance than the best of the versions locked before: `yes -> no`, or for a PyPI package `yes -> partial` when only some of its files have it |
+| `allowed` | A downgrade of a package listed with `--allow`; it does not count as a downgrade |
 | `publisher` | Both have provenance, but the new version was built by a repository or workflow that built none of the earlier ones. A downgrade can come with a publisher change; it then counts for both |
 | `gained` | The new version has provenance and the earlier ones did not |
 | `same` | No change in provenance |
@@ -81,12 +82,32 @@ A version that could not be checked is never treated as having no provenance, or
 | Option | Default | Meaning |
 | ------ | ------- | ------- |
 | `--git REF` | | Compare each lockfile with its content at REF |
+| `--allow FILE` | | Package names whose downgrades are expected; see [Expected downgrades](#expected-downgrades) |
 | `--fail-on KIND` | | Exit 1 when KIND is found: `downgrade`, `publisher` or `unchecked`; repeatable |
 | `--json` | | Print the result as JSON |
 | `--markdown` | | Print the result as Markdown, for a CI job summary |
 | `--npm-registry URL` | `https://registry.npmjs.org/` | npm registry to ask, for lockfiles resolved from a mirror |
 | `--pypi-url URL` | `https://pypi.org/` | PyPI-compatible server to ask; packages are checked when `uv.lock` names `URL/simple` as their index |
 | `--timeout SECONDS` | 15 | How long to wait for each answer |
+
+### Expected downgrades
+
+Some packages publish most releases from CI and some by hand, so every update can look like a downgrade. List them in a file, one name per line; `#` starts a comment:
+
+```text
+# Releases are sometimes published from a maintainer's machine.
+example-http-client
+demo-sdk
+```
+
+```console
+$ trustgate diff --git origin/main --allow .trustgate-allow --fail-on downgrade
+package-lock.json: 1 changed package
+  allowed      example-http-client  2.4.1 -> 2.4.2  provenance yes -> no
+Checked 1 of 1 changed package: 0 provenance downgrades, 0 publisher changes, 1 allowed downgrade.
+```
+
+An allowed downgrade is still listed, but it does not count for `--fail-on downgrade`. The list covers downgrades only: publisher changes and packages that are not checked are reported as before. npm names must match exactly; Python names are compared as PEP 503 normalises them. With `--git`, the file is read as it is at REF, not from the working tree, so a change cannot allow its own downgrade; a list that is not in REF allows nothing.
 
 ### JSON output
 
@@ -126,6 +147,7 @@ A version that could not be checked is never treated as having no provenance, or
     }
   ],
   "downgrades": 1,
+  "allowed_downgrades": 0,
   "publisher_changes": 0,
   "checked": 1,
   "not_checked": 1,
@@ -209,7 +231,6 @@ Tests make no network requests. The registry is a stand-in that answers with fix
 
 ## Roadmap
 
-- A list of packages to leave out, for those known to publish some releases without provenance
 - `poetry.lock` support
 
 ## License
