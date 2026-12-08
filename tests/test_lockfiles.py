@@ -104,10 +104,21 @@ def test_npm_v2_reads_packages_and_ignores_the_legacy_section():
             "invalid resolved",
         ),
         ('{"lockfileVersion": 3, ', "not valid JSON"),
-        ("[" * 1_000_000 + "]" * 1_000_000, "nested too deeply"),
-        ("a = " + "[" * 1_000_000 + "]" * 1_000_000, "neither a package-lock.json nor a uv.lock"),
+        ('{"a": ' * 1_000_000 + "1" + "}" * 1_000_000, "nested too deeply"),
+        ("a = " + "[" * 1_000_000 + "]" * 1_000_000, "not a package-lock.json, uv.lock or poetry"),
         ("version = 2\n", "not a uv.lock"),
-        ("not = [toml", "neither a package-lock.json nor a uv.lock"),
+        ("not = [toml", "not a package-lock.json, uv.lock or poetry.lock"),
+        ('[metadata]\nlock-version = "1.1"\n', "only poetry.lock version 2"),
+        ('package = 5\n[metadata]\nlock-version = "2.1"\n', "invalid package list"),
+        ('[[package]]\nname = "a"\n[metadata]\nlock-version = "2.1"\n', "no name or version"),
+        (
+            '[[package]]\nname = "a"\nversion = "1"\nsource = "x"\n[metadata]\nlock-version = "2.1"\n',
+            "invalid source",
+        ),
+        (
+            '[[package]]\nname = "a"\nversion = "1"\nfiles = [{hash = "x"}]\n[metadata]\nlock-version = "2.1"\n',
+            "invalid files list",
+        ),
         ('version = 1\n[[package]]\nname = "a"\n', "no name or source"),
         ('version = 1\n[[package]]\nname = "a"\nsource = { registry = "x" }\n', "no version"),
     ],
@@ -350,3 +361,29 @@ def test_added_lists_new_files_of_versions_locked_before():
     )
     assert added(old, new) == [("a", "1.0", ("a-1.0-py3-none-any.whl", "a-1.0.zip"))]
     assert added(new, old) == []  # a file that is gone is not looked up
+
+
+def test_poetry_lock_registry_packages_and_their_files():
+    lock = read("poetry.lock")
+    assert lock.ecosystem == "pypi"
+    assert lock.versions == {
+        "demo-sdk": {
+            "0.9.0": {
+                "demo_sdk-0.9.0-py3-none-any.whl": {"sha256": "0" * 64},
+                "demo_sdk-0.9.0.tar.gz": {"sha256": "1" * 64},
+            }
+        }
+    }
+    # The directory source is the project's own code.
+    assert reasons(lock) == {
+        ("corp-auth", "from pypi.corp.example"),
+        ("forked-lib", "git source"),
+        ("pinned-wheel", "from downloads.example.com"),
+    }
+
+
+def test_poetry_lock_custom_index_is_checked_when_configured():
+    lock = read("poetry.lock", index="https://pypi.corp.example/simple/")
+    assert lock.versions["corp-auth"].keys() == {"3.1.0"}
+    assert "demo-sdk" not in lock.versions  # PyPI is not the configured index now
+    assert ("demo-sdk", "from pypi.org") in reasons(lock)

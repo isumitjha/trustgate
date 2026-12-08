@@ -19,7 +19,7 @@ from trustgate.lockfiles import Lock, LockfileError
 from trustgate.registry import Fetch, NotChecked, Provenance, RegistryError
 
 # npm uses npm-shrinkwrap.json instead of package-lock.json when both exist; check both.
-LOCKFILES = ("npm-shrinkwrap.json", "package-lock.json", "uv.lock")
+LOCKFILES = ("npm-shrinkwrap.json", "package-lock.json", "uv.lock", "poetry.lock")
 GIT_TIMEOUT = 60
 WORKERS = 8
 
@@ -210,7 +210,7 @@ def load(args: argparse.Namespace) -> list[Pair]:
         return [Pair(str(new_path), old, new)]
     paths = [Path(p) for p in args.lockfiles] or [Path(p) for p in LOCKFILES if Path(p).is_file()]
     if not paths:
-        raise LockfileError("no npm or uv lockfile here; name the lockfile to check")
+        raise LockfileError("no npm, uv or Poetry lockfile here; name the lockfile to check")
     pairs = []
     for path in paths:
         new = parse(read(path), str(path), args)
@@ -457,8 +457,8 @@ def main(argv: list[str] | None = None, fetch: Fetch | None = None) -> int:
         "diff",
         help="compare two lockfiles, or a lockfile with its version at a git revision",
         description="Compare OLD and NEW lockfiles, or with --git each LOCKFILE with its "
-        "content at REF (default: npm-shrinkwrap.json, package-lock.json and uv.lock in this "
-        "folder, whichever exist).",
+        "content at REF (default: npm-shrinkwrap.json, package-lock.json, uv.lock and "
+        "poetry.lock in this folder, whichever exist).",
         epilog="Exit status: 0 when the check ran, even if it found something; 1 when it found "
         "what --fail-on names; 2 on errors, including any version that could not be checked.",
     )

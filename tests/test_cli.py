@@ -645,7 +645,7 @@ def test_git_outside_a_repository_exits_two(tmp_path, monkeypatch, capsys):
 def test_git_no_lockfile_here_exits_two(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     assert run("diff", "--git", "HEAD") == 2
-    assert "no npm or uv lockfile here" in capsys.readouterr().err
+    assert "no npm, uv or Poetry lockfile here" in capsys.readouterr().err
 
 
 def test_git_only_from_absolute_path_entries(repo, monkeypatch, capsys):
@@ -966,3 +966,56 @@ def test_allow_never_hides_a_publisher_change(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "  publisher    demo-sdk  0.9.0 -> 1.0.0  provenance yes -> partial (1/2 files)" in out
     assert "now GitHub fork/demo-sdk release.yml" in out
+
+
+def test_poetry_lock_downgrade(tmp_path, capsys):
+    old = FIXTURES / "poetry.lock"
+    new = tmp_path / "poetry.lock"
+    new.write_text(
+        old.read_text()
+        .replace("demo_sdk-0.9.0", "demo_sdk-1.0.0")
+        .replace('version = "0.9.0"', 'version = "1.0.0"')
+    )
+    fake = Registry()
+    fake.pypi("demo-sdk", "0.9.0", "demo_sdk-0.9.0-py3-none-any.whl")
+    fake.pypi("demo-sdk", "0.9.0", "demo_sdk-0.9.0.tar.gz")
+    assert run("diff", old, new, "--fail-on", "downgrade", fetch=fake) == 1
+    assert (
+        "  downgrade    demo-sdk  0.9.0 -> 1.0.0  provenance yes -> no" in capsys.readouterr().out
+    )
+    assert fake.urls == sorted(
+        pypi_url("demo-sdk", v, f"demo_sdk-{v}{ext}")
+        for v in ("0.9.0", "1.0.0")
+        for ext in ("-py3-none-any.whl", ".tar.gz")
+    )
+
+
+def test_poetry_lock_found_by_git(repo, capsys):
+    (repo / "package-lock.json").unlink()
+    (repo / "poetry.lock").write_text((FIXTURES / "poetry.lock").read_text())
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "poetry")
+    text = (repo / "poetry.lock").read_text().replace("1111111111", "2222222222")
+    (repo / "poetry.lock").write_text(text)
+    assert run("diff", "--git", "HEAD", "--fail-on", "unchecked") == 1
+    assert (
+        "  not checked  demo-sdk  (0.9.0: same version, different file)" in capsys.readouterr().out
+    )
+
+
+def test_poetry_lock_file_added_to_a_locked_version(tmp_path, capsys):
+    old = FIXTURES / "poetry.lock"
+    wheel = "demo_sdk-0.9.0-cp313-cp313-manylinux_2_17_x86_64.whl"
+    new = tmp_path / "poetry.lock"
+    new.write_text(
+        old.read_text().replace(
+            '    {file = "demo_sdk-0.9.0.tar.gz"',
+            f'    {{file = "{wheel}", hash = "sha256:{"2" * 64}"}},\n    {{file = "demo_sdk-0.9.0.tar.gz"',
+        )
+    )
+    fake = Registry()
+    fake.pypi("demo-sdk", "0.9.0", "demo_sdk-0.9.0-py3-none-any.whl")
+    fake.pypi("demo-sdk", "0.9.0", "demo_sdk-0.9.0.tar.gz")
+    assert run("diff", old, new, "--fail-on", "downgrade", fetch=fake) == 1
+    out = capsys.readouterr().out
+    assert "  downgrade    demo-sdk  0.9.0 -> 0.9.0, 1 new file  provenance yes -> no" in out

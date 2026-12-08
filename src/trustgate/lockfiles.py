@@ -1,4 +1,5 @@
-"""Read the registry packages in package-lock.json (lockfileVersion 2 and 3) and uv.lock."""
+"""Read the registry packages in package-lock.json (lockfileVersion 2 and 3), uv.lock and
+poetry.lock (lock-version 2)."""
 
 import json
 import tomllib
@@ -27,15 +28,19 @@ class Lock:
 
 def parse(text: str, npm_registry: str, pypi_index: str) -> Lock:
     """Either kind of lockfile, told apart by its content."""
-    if text.lstrip().startswith(("{", "[")):
+    if text.lstrip().startswith("{"):  # TOML can start with "[[package]]"
         try:
             return npm(json.loads(text), npm_registry)
         except (ValueError, RecursionError) as exc:
             raise LockfileError("not valid JSON, or nested too deeply") from exc
     try:
-        return uv(tomllib.loads(text), pypi_index)
+        data = tomllib.loads(text)
     except (ValueError, RecursionError) as exc:  # TOMLDecodeError is a ValueError
-        raise LockfileError("neither a package-lock.json nor a uv.lock") from exc
+        raise LockfileError("not a package-lock.json, uv.lock or poetry.lock") from exc
+    metadata = data.get("metadata")
+    if isinstance(metadata, dict) and "lock-version" in metadata:
+        return poetry(data, pypi_index)
+    return uv(data, pypi_index)
 
 
 def split(url: object) -> tuple[str, str, int | None, str]:
@@ -177,6 +182,41 @@ def uv(data: dict, index: str) -> Lock:
             reason = f"from {host(source['url']) or 'a URL'}"
             unchecked.add((name, reason, f"{source['url']} {version}"))
         # editable, virtual, path and directory sources are local code
+    return Lock("pypi", versions, frozenset(unchecked))
+
+
+def poetry(data: dict, index: str) -> Lock:
+    if not str(data["metadata"]["lock-version"]).startswith("2."):
+        raise LockfileError("only poetry.lock version 2 is supported (Poetry 1.5 and later)")
+    packages = data.get("package", [])
+    if not isinstance(packages, list):
+        raise LockfileError("poetry.lock has an invalid package list")
+    versions: dict[str, dict[str, Files]] = {}
+    unchecked = set()
+    for entry in packages:
+        name = entry.get("name") if isinstance(entry, dict) else None
+        version = entry.get("version") if isinstance(entry, dict) else None
+        if not (isinstance(name, str) and isinstance(version, str)):
+            raise LockfileError("poetry.lock: a package has no name or version")
+        # PyPI packages have no source; other indexes are "legacy" sources.
+        source = entry.get("source", {"type": "legacy", "url": "https://pypi.org/simple"})
+        if not isinstance(source, dict):
+            raise LockfileError(f"poetry.lock: {name} has an invalid source")
+        kind, url = source.get("type"), source.get("url")
+        if kind == "legacy" and isinstance(url, str) and url.rstrip("/") == index.rstrip("/"):
+            listed = entry.get("files", [])
+            if not isinstance(listed, list) or not all(
+                isinstance(f, dict) and isinstance(f.get("file"), str) for f in listed
+            ):
+                raise LockfileError(f"poetry.lock: {name} has an invalid files list")
+            versions.setdefault(name, {})[version] = {
+                f["file"]: digests(f.get("hash"), ":") for f in listed
+            }
+        elif kind == "git":
+            detail = f"{url} {source.get('resolved_reference')} {version}"
+            unchecked.add((name, "git source", detail))
+        elif kind not in ("file", "directory"):  # those are local code
+            unchecked.add((name, f"from {host(url) or 'another source'}", f"{url} {version}"))
     return Lock("pypi", versions, frozenset(unchecked))
 
 
