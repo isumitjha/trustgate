@@ -4,6 +4,8 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.2.0]
+
 ### Added
 
 - `--markdown` prints the result as Markdown tables for a CI job summary, with names and versions from the lockfile shown as code.
